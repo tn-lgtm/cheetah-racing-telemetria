@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071427">
-<meta name="description" content="Análise dos quatro sensores de curso da Cheetah Racing. Importe CSV e visualize gráficos, média, máximo e mínimo por sensor e subequipe.">
+<meta name="description" content="Análise dos quatro sensores de curso da Cheetah Racing. Importe CSV ou TXT e visualize gráficos, média, máximo e mínimo por sensor e subequipe.">
 <title>Cheetah Racing · Análise de dados</title>
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="style.css">
@@ -85,7 +85,7 @@
             <span class="step-number">01</span>
             <div>
               <h3 id="import-title">Importar sessão</h3>
-              <p>Arraste seu arquivo CSV ou selecione-o para começar.</p>
+              <p>Arraste seu arquivo CSV ou TXT ou selecione-o para começar.</p>
               <div class="import-links">
                 <button class="text-button" id="template">Baixar modelo CSV <span aria-hidden="true">↗</span></button>
                 <button class="text-button" id="demo">Explorar demonstração</button>
@@ -94,9 +94,9 @@
           </div>
           <div id="dropzone" class="dropzone">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
-            <div><strong>Um arquivo. Quatro sensores.</strong><small>CSV · até 20 MB · processamento local</small></div>
+            <div><strong>Um arquivo. Quatro sensores.</strong><small>CSV ou TXT · até 20 MB · processamento local</small></div>
             <button class="primary-button" id="upload">Selecionar arquivo</button>
-            <input type="file" id="file" accept=".csv,text/csv" hidden>
+            <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" hidden>
           </div>
         </section>
 
@@ -160,8 +160,8 @@
           <div>
             <p><b>Média:</b> soma das leituras válidas dividida pela quantidade de leituras. <b>Máximo registrado:</b> maior leitura válida. <b>Mínimo registrado:</b> menor leitura válida.</p>
             <p>Os indicadores usam todas as leituras válidas da sessão, inclusive os extremos. Valores vazios ou inválidos são desconsiderados por sensor. Nenhum filtro ou conversão de calibração é aplicado; o ponto zero, quando definido, apenas desloca os valores (valor − zero). Gráficos longos preservam extremos ao reduzir os pontos exibidos.</p>
-            <p>Formato aceito: CSV. Cabeçalhos sugeridos: tempo_s, curso_DE_mm, curso_DD_mm, curso_TE_mm, curso_TD_mm. Se o arquivo vier do Excel, salve-o como CSV.</p>
-            <p>No CSV, são aceitos ponto e vírgula, tabulação e decimais com vírgula. Sem tempo, o eixo horizontal usa o número da amostra. Os arquivos são lidos no seu navegador e não são enviados a um servidor.</p>
+            <p>Formatos aceitos: CSV e TXT. Cabeçalhos sugeridos: tempo_s, curso_DE_mm, curso_DD_mm, curso_TE_mm, curso_TD_mm. Se o arquivo vier do Excel, salve-o como CSV ou texto (TXT).</p>
+            <p>No CSV e no TXT, são aceitos vírgula, ponto e vírgula, tabulação (e espaços, no TXT) como separador, e decimais com vírgula. Sem tempo, o eixo horizontal usa o número da amostra. Os arquivos são lidos no seu navegador e não são enviados a um servidor.</p>
           </div>
         </details>
       </section>
