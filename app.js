@@ -123,7 +123,7 @@ function createImporter(o){
   if(!extRe.test(file.name)){message(/\.xlsx?$/i.test(file.name)?'Arquivos Excel não são aceitos. No Excel, use Arquivo › Salvar como › CSV ou Texto (TXT).':`Selecione um arquivo ${extList}.`,true);el('file').value='';return;}
   if(file.size>MAX_BYTES){message('O limite é de 20 MB por arquivo. Divida a sessão em arquivos menores.',true);return;}
   reading=true;reset();el('upload').disabled=true;el('upload').textContent='Lendo arquivo…';
-  try{showMapping(parseCSV(await file.text(),o.minCols,{spaces:o.spaces}),file.name);}
+  try{showMapping(parseCSV(await file.text(),o.minCols,{spaces:o.spaces,lenient:o.lenient}),file.name);}
   catch(e){reset();message(e.message,true);}
   finally{reading=false;el('upload').disabled=false;el('upload').textContent='Selecionar arquivo';el('file').value='';}
  }
@@ -190,7 +190,7 @@ function renderCurso(){
  updateChip();
 }
 const cursoImp=createImporter({
- p:'',minCols:4,hasUnit:true,exts:['csv','txt'],spaces:true,fields:sensors.map(s=>s.name),
+ p:'',minCols:4,hasUnit:true,exts:['csv','txt'],spaces:true,lenient:true,fields:sensors.map(s=>s.name),
  autoMap(headers){
   const match=(h,s)=>{const n=normalize(h);return n===s.code.toLowerCase()||n.includes(normalize(s.name))||n.startsWith('curso'+s.code.toLowerCase())||n.startsWith('sensor'+s.code.toLowerCase());};
   return {map:sensors.map(s=>headers.findIndex(h=>match(h,s))),time:headers.findIndex(h=>/^(tempo|time|timestamp)/.test(normalize(h)))};

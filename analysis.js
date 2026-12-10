@@ -14,6 +14,7 @@ function parseRows(text,delimiter){
  row.push(field.trim());if(row.some(v=>v!==''))rows.push(row);return rows;
 }
 function parseCSV(text,minCols=4,opts={}){
+ if(opts.lenient){try{return parseCSV(text,minCols,{...opts,lenient:false});}catch(e){if(!/aspas|entre aspas/i.test(e.message))throw e;return parseCSV(text.replace(/"/g,''),minCols,{...opts,lenient:false});}}   // TXT: aspas soltas são ignoradas
  text=text.replace(/^\uFEFF/,'');if(!text.trim())throw Error('O arquivo está vazio.');
  let first='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"')quoted=!quoted;if(!quoted&&(c==='\r'||c==='\n'))break;first+=c;}
  let delimiter=',',score=-1;for(const d of [',',';','\t']){const n=parseRows(first,d)[0]?.length||0;if(n>score){score=n;delimiter=d;}}
