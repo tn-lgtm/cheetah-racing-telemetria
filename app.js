@@ -88,7 +88,7 @@ function drawCard(sensor,d,data,opts){
  // O gráfico mede a largura real, então só é desenhado depois que o cartão está na página.
  card.draw=()=>{
   if(d?.points.length)createChart(plot,d.points,{...sensor,mean:st.mean,signed},data,opts.height);
-  else{plot.innerHTML=`<div class="empty-chart" style="height:${opts.height||190}px">${data?'Sem leituras válidas neste sensor':'Importe um CSV para visualizar o gráfico'}</div>`;}
+  else{plot.innerHTML=`<div class="empty-chart" style="height:${opts.height||190}px">${data?'Sem leituras válidas neste sensor':'Importe um arquivo para visualizar o gráfico'}</div>`;}
  };
  return card;
 }
@@ -103,6 +103,7 @@ function baseKpis(data){
 /* ───────── importador (um por sensor) ───────── */
 function createImporter(o){
  const el=id=>$(o.p+id);
+ const exts=o.exts||['csv'],extRe=new RegExp('\\.('+exts.join('|')+')$','i'),extList=exts.map(e=>'.'+e).join(' ou ');
  let pending=null,current=null,reading=false;
  const message=(text,error=false)=>{el('message').textContent=text;el('message').classList.toggle('error',error);el('message').hidden=!text;};
  const reset=()=>{pending=null;el('mapping').hidden=true;};
@@ -119,10 +120,10 @@ function createImporter(o){
  }
  async function receive(file){
   if(!file||reading)return;message('');
-  if(!/\.csv$/i.test(file.name)){message(/\.xlsx?$/i.test(file.name)?'Arquivos Excel não são aceitos. No Excel, use Arquivo › Salvar como › CSV.':'Selecione um arquivo .csv.',true);el('file').value='';return;}
+  if(!extRe.test(file.name)){message(/\.xlsx?$/i.test(file.name)?'Arquivos Excel não são aceitos. No Excel, use Arquivo › Salvar como › CSV ou Texto (TXT).':`Selecione um arquivo ${extList}.`,true);el('file').value='';return;}
   if(file.size>MAX_BYTES){message('O limite é de 20 MB por arquivo. Divida a sessão em arquivos menores.',true);return;}
   reading=true;reset();el('upload').disabled=true;el('upload').textContent='Lendo arquivo…';
-  try{showMapping(parseCSV(await file.text(),o.minCols),file.name);}
+  try{showMapping(parseCSV(await file.text(),o.minCols,{spaces:o.spaces}),file.name);}
   catch(e){reset();message(e.message,true);}
   finally{reading=false;el('upload').disabled=false;el('upload').textContent='Selecionar arquivo';el('file').value='';}
  }
@@ -131,7 +132,7 @@ function createImporter(o){
  el('file').addEventListener('change',e=>receive(e.target.files[0]));
  for(const ev of ['dragenter','dragover'])el('dropzone').addEventListener(ev,e=>{e.preventDefault();el('dropzone').classList.add('drag');});
  for(const ev of ['dragleave','drop'])el('dropzone').addEventListener(ev,e=>{e.preventDefault();el('dropzone').classList.remove('drag');});
- el('dropzone').addEventListener('drop',e=>{if(e.dataTransfer.files.length!==1){message('Importe um CSV por vez.',true);return;}receive(e.dataTransfer.files[0]);});
+ el('dropzone').addEventListener('drop',e=>{if(e.dataTransfer.files.length!==1){message('Importe um arquivo por vez.',true);return;}receive(e.dataTransfer.files[0]);});
  el('apply').addEventListener('click',()=>{
   if(!pending)return;
   try{
@@ -146,7 +147,7 @@ function createImporter(o){
   if(reading)return;reset();
   if(current?.demo){setData(null);message('');return;}
   setData(buildDataset(parseCSV(o.demo.csv(),o.minCols),o.demo.map,0,o.demo.unit,o.demo.name,true));
-  message('Demonstração com dados simulados. Importe seu CSV para analisar uma sessão real.');
+  message('Demonstração com dados simulados. Importe seu arquivo para analisar uma sessão real.');
  });
  el('template').addEventListener('click',()=>{
   const blob=new Blob(['﻿'+o.template+'\n'],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -189,7 +190,7 @@ function renderCurso(){
  updateChip();
 }
 const cursoImp=createImporter({
- p:'',minCols:4,hasUnit:true,fields:sensors.map(s=>s.name),
+ p:'',minCols:4,hasUnit:true,exts:['csv','txt'],spaces:true,fields:sensors.map(s=>s.name),
  autoMap(headers){
   const match=(h,s)=>{const n=normalize(h);return n===s.code.toLowerCase()||n.includes(normalize(s.name))||n.startsWith('curso'+s.code.toLowerCase())||n.startsWith('sensor'+s.code.toLowerCase());};
   return {map:sensors.map(s=>headers.findIndex(h=>match(h,s))),time:headers.findIndex(h=>/^(tempo|time|timestamp)/.test(normalize(h)))};

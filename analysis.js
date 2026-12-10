@@ -13,10 +13,11 @@ function parseRows(text,delimiter){
  if(quoted)throw Error('O CSV contém aspas sem fechamento.');
  row.push(field.trim());if(row.some(v=>v!==''))rows.push(row);return rows;
 }
-function parseCSV(text,minCols=4){
+function parseCSV(text,minCols=4,opts={}){
  text=text.replace(/^\uFEFF/,'');if(!text.trim())throw Error('O arquivo está vazio.');
  let first='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"')quoted=!quoted;if(!quoted&&(c==='\r'||c==='\n'))break;first+=c;}
  let delimiter=',',score=-1;for(const d of [',',';','\t']){const n=parseRows(first,d)[0]?.length||0;if(n>score){score=n;delimiter=d;}}
+ if(opts.spaces&&score<2&&/\S[ \t]+\S/.test(first)){text=text.replace(/[ \t]+/g,' ');delimiter=' ';}   // .txt exportado com colunas separadas por espaços
  const rows=parseRows(text,delimiter);if(rows.length<2)throw Error('O CSV precisa de um cabeçalho e pelo menos uma linha de dados.');
  const headers=rows.shift();if(headers.length<minCols)throw Error(minCols>=4?'São necessárias pelo menos quatro colunas: uma para cada sensor.':'O CSV precisa ter pelo menos uma coluna de valores. Confira o separador.');
  if(headers.some(h=>!h)||new Set(headers).size!==headers.length)throw Error('Use um nome único e não vazio para cada coluna.');
