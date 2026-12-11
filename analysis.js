@@ -19,11 +19,22 @@ function parseCSV(text,minCols=4,opts={}){
  let first='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"')quoted=!quoted;if(!quoted&&(c==='\r'||c==='\n'))break;first+=c;}
  let delimiter=',',score=-1;for(const d of [',',';','\t']){const n=parseRows(first,d)[0]?.length||0;if(n>score){score=n;delimiter=d;}}
  if(opts.spaces&&score<2&&/\S[ \t]+\S/.test(first)){text=text.replace(/[ \t]+/g,' ');delimiter=' ';}   // .txt exportado com colunas separadas por espaços
- const rows=parseRows(text,delimiter);if(rows.length<2)throw Error('O CSV precisa de um cabeçalho e pelo menos uma linha de dados.');
- const headers=rows.shift();if(headers.length<minCols)throw Error(minCols>=4?'São necessárias pelo menos quatro colunas: uma para cada sensor.':'O CSV precisa ter pelo menos uma coluna de valores. Confira o separador.');
+ return parseTable(parseRows(text,delimiter),minCols,delimiter,'CSV');
+}
+/* Valida uma tabela (cabeçalho + linhas) vinda de texto ou de planilha. */
+function parseTable(rows,minCols=4,delimiter=',',label='CSV'){
+ rows=rows.map(r=>r.slice());if(rows.length<2)throw Error(`${label==='CSV'?'O CSV':'A aba'} precisa de um cabeçalho e pelo menos uma linha de dados.`);
+ const headers=rows.shift();if(headers.length<minCols)throw Error(minCols>=4?'São necessárias pelo menos quatro colunas: uma para cada sensor.':`${label==='CSV'?'O CSV':'A aba'} precisa ter pelo menos uma coluna de valores.${label==='CSV'?' Confira o separador.':''}`);
  if(headers.some(h=>!h)||new Set(headers).size!==headers.length)throw Error('Use um nome único e não vazio para cada coluna.');
- if(rows.some(r=>r.length!==headers.length))throw Error('Há linhas com quantidade de colunas diferente do cabeçalho. Verifique o separador e as vírgulas decimais.');
+ if(rows.some(r=>r.length!==headers.length))throw Error(label==='CSV'?'Há linhas com quantidade de colunas diferente do cabeçalho. Verifique o separador e as vírgulas decimais.':'Há linhas com quantidade de colunas diferente do cabeçalho.');
  return {headers,rows,delimiter};
+}
+/* Linhas de uma aba do Excel → tabela: recorta as colunas do cabeçalho e completa células vazias. */
+function tableFromSheet(rows,minCols=4){
+ if(!rows.length)throw Error('A aba está vazia.');
+ const head=rows[0];let a=0,b=head.length-1;while(a<=b&&!head[a])a++;while(b>=a&&!head[b])b--;
+ if(a>b)throw Error('A primeira linha da aba precisa ter os nomes das colunas.');
+ return parseTable(rows.map(r=>Array.from({length:b-a+1},(_,i)=>(r[a+i]??'').toString().trim())),minCols,',','aba');
 }
 function number(value){if(value==null||String(value).trim()==='')return null;const s=String(value).trim().replace(',','.');if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s))return null;const n=Number(s);return Number.isFinite(n)?n:null;}
 function stats(values){
@@ -51,6 +62,6 @@ function rawToMm(code,raw){
  return m[i]+(r[i]-raw)/(r[i]-r[i+1])*(m[i+1]-m[i]);
 }
 function rawInRange(code,raw){const r=CALIBRATION.raw[code];return raw<=r[0]&&raw>=r[r.length-1];}
-root.CheetahAnalysis={parseCSV,number,stats,thin,CALIBRATION,rawToMm,rawInRange};
+root.CheetahAnalysis={parseCSV,parseTable,tableFromSheet,number,stats,thin,CALIBRATION,rawToMm,rawInRange};
 if(typeof module!=='undefined')module.exports=root.CheetahAnalysis;
 })(typeof window!=='undefined'?window:globalThis);
