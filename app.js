@@ -84,7 +84,7 @@ function drawCard(sensor,d,data,opts){
  const unitText=unit==='bruto'?'leitura bruta':esc(unit);
  const sub=`${opts.kind} · ${unitText}${signed?` · zero em ${fmt(d.zero)} ${esc(unit)}`:''}`;
  const dots=opts.position?`<div class="position" aria-hidden="true">${Array.from({length:opts.position[1]},(_,j)=>`<i class="${opts.position[0]===j?'on':''}"></i>`).join('')}</div>`:'';
- card.innerHTML=`<div class="card-header"><span class="sensor-code">${sensor.code}</span><div><h4>${sensor.name}</h4><p>${sub}</p></div>${dots}</div><div class="stats">${stat('Média',st?.mean)}${stat('Máximo registrado',st?.max)}${stat('Mínimo registrado',st?.min)}</div>${rangeBar(st)}<div class="chart-wrap"><div class="chart-title"><span>${unit==='bruto'?'Leitura bruta':opts.axis+' ('+esc(unit)+')'}${signed?' · relativo ao zero':''}</span><span>${esc(data?.xLabel||'Tempo')}</span></div><div class="plot"></div></div><div class="card-bottom"><span>${st?`<strong>${fmt(st.n)}</strong> leituras válidas`:'Nenhuma leitura carregada'}</span><span>${d?`${fmt(d.invalid)} desconsideradas`:'Aguardando arquivo'}</span></div>`;
+ card.innerHTML=`<div class="card-header"><span class="sensor-code">${sensor.code}</span><div><h4>${sensor.name}</h4><p>${sub}</p></div>${dots}${d&&opts.exportId?`<button class="icon-button card-save" data-export="${opts.exportId}" aria-label="Salvar gráfico ${esc(sensor.name)} como imagem" title="Salvar gráfico como imagem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M4 19h16"/></svg></button>`:''}</div><div class="stats">${stat('Média',st?.mean)}${stat('Máximo registrado',st?.max)}${stat('Mínimo registrado',st?.min)}</div>${rangeBar(st)}<div class="chart-wrap"><div class="chart-title"><span>${unit==='bruto'?'Leitura bruta':opts.axis+' ('+esc(unit)+')'}${signed?' · relativo ao zero':''}</span><span>${esc(data?.xLabel||'Tempo')}</span></div><div class="plot"></div></div><div class="card-bottom"><span>${st?`<strong>${fmt(st.n)}</strong> leituras válidas`:'Nenhuma leitura carregada'}</span><span>${d?`${fmt(d.invalid)} desconsideradas`:'Aguardando arquivo'}</span></div>`;
  const plot=card.querySelector('.plot');
  // O gráfico mede a largura real, então só é desenhado depois que o cartão está na página.
  card.draw=()=>{
@@ -191,7 +191,7 @@ function carSVG(view){
 }
 function renderCurso(){
  const data=cursoImp.current,view=cursoView(data);
- const cards=sensors.map((s,i)=>drawCard(s,view?.series[i],view,{kind:'Sensor de curso',axis:'Curso',position:[i,4]}));
+ const cards=sensors.map((s,i)=>drawCard(s,view?.series[i],view,{kind:'Sensor de curso',axis:'Curso',position:[i,4],exportId:'curso:'+i}));
  $('cards').replaceChildren(...cards);cards.forEach(c=>c.draw());
  const unit=view?.unitLabel||'mm',all=view?view.series:[];
  const maxs=all.map(d=>d.stats?.max).filter(v=>v!=null),mins=all.map(d=>d.stats?.min).filter(v=>v!=null);
@@ -201,7 +201,7 @@ function renderCurso(){
  $('demo').textContent=data?.demo?'Limpar demonstração':'Explorar demonstração';
  $('zero-unit-label').textContent=`(${unit})`;$('zw-unit').textContent=data?`(${data.xSuffix==='(tempo)'?'unidade do arquivo':data.xSuffix})`:'';
  $('zw-start').placeholder=data?String(data.xMin):'início';$('zw-end').placeholder=data?String(data.xMax):'fim';
- $('zw-apply').disabled=!data;
+ $('zw-apply').disabled=!data;$('export-curso').disabled=!data;
  updateChip();
 }
 const cursoImp=createImporter({
@@ -256,10 +256,11 @@ function celulaView(data){
 }
 function renderCelula(){
  const view=celulaView(celulaImp.current);
- const card=drawCard(loadCell,view?.series[0],view,{kind:'Célula de carga',axis:'Carga',position:null,height:280});
+ const card=drawCard(loadCell,view?.series[0],view,{kind:'Célula de carga',axis:'Carga',position:null,height:280,exportId:'celula:0'});
  $('c-cards').replaceChildren(card);card.draw();
  $('c-overview').innerHTML=baseKpis(view);
  for(const b of document.querySelectorAll('[data-unit]'))b.setAttribute('aria-pressed',String(b.dataset.unit===loadUnit));
+ $('export-celula').disabled=!celulaImp.current;
  $('c-demo').textContent=celulaImp.current?.demo?'Limpar demonstração':'Explorar demonstração';
  updateChip();
 }

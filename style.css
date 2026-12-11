@@ -163,6 +163,15 @@ select{display:block;width:100%;max-width:100%;min-height:var(--tap);margin-top:
 .section-heading>div{display:flex;align-items:center;gap:12px}
 .section-heading>span{font:500 12px var(--mono);color:var(--muted)}
 .section-heading--spaced{margin-top:38px}
+.heading-actions{flex-wrap:wrap;justify-content:flex-end;gap:10px 14px!important}
+.heading-actions>span{font:500 12px var(--mono);color:var(--muted)}
+.export-button{padding:8px 14px;font-size:13.5px;font-weight:600;color:var(--text)}
+.export-button svg{color:var(--yellow);flex-shrink:0}
+.export-button:disabled{opacity:.45;cursor:not-allowed}
+.card-save{margin-left:auto;width:38px;height:38px;border-radius:8px;color:var(--muted);background:#0b1a2d;border-color:var(--border-2)}
+.card-save:hover{color:var(--yellow)}
+.position{margin-left:auto}
+.position+.card-save{margin-left:0}
 
 /* overview: car schematic + KPIs */
 .overview{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:20px}
@@ -312,6 +321,10 @@ footer>span:last-child{font:italic 12px var(--sans);letter-spacing:.4px}
   .seg{max-width:100%}
   .seg button{flex:1;min-height:var(--tap)}
   .section-heading .seg{width:100%}
+  .heading-actions{justify-content:flex-start;width:100%}
+  .heading-actions>.export-button{width:100%}
+  .heading-actions>.seg{width:100%}
+  .card-save{width:var(--tap);height:var(--tap)}
   .text-button{min-height:var(--tap);display:inline-flex;align-items:center}
   .import-links{gap:0 20px}
   .primary-button,.secondary-button{width:100%}
