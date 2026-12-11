@@ -33,6 +33,24 @@ function stats(values){
  return {n:values.length,mean,min,max};
 }
 function thin(points,limit=700){if(points.length<=limit)return points;const out=[points[0]],size=Math.ceil((points.length-2)/Math.floor((limit-2)/2));for(let i=1;i<points.length-1;i+=size){let lo=i,hi=i;for(let j=i;j<Math.min(i+size,points.length-1);j++){if(points[j].y<points[lo].y)lo=j;if(points[j].y>points[hi].y)hi=j;}for(const k of [...new Set([lo,hi])].sort((a,b)=>a-b))out.push(points[k]);}out.push(points[points.length-1]);return out;}
-root.CheetahAnalysis={parseCSV,number,stats,thin};
+/* Calibração do sensor de curso (planilha de interpolação): leitura bruta de 12 bits (ADC) por posição, de 0 a 80 mm.
+   Cada sensor tem a sua própria tabela; a leitura diminui conforme o curso aumenta. */
+const CALIBRATION={
+ mm:[0,10,20,30,40,50,60,70,80],
+ raw:{
+  DE:[4095,3620,2920,2360,1880,1310,760,340,0],
+  DD:[4095,3720,3030,2330,1810,1250,690,180,0],
+  TE:[4095,3640,2970,2420,1840,1240,720,160,0],
+  TD:[4095,3650,2950,2410,1860,1330,790,280,0]}};
+/* Converte uma leitura bruta em mm por interpolação linear entre os dois pontos vizinhos da tabela.
+   Fora da faixa da tabela, o resultado é limitado a 0 mm (leitura máxima) ou 80 mm (leitura zero). */
+function rawToMm(code,raw){
+ const r=CALIBRATION.raw[code],m=CALIBRATION.mm;if(!r||!Number.isFinite(raw))return null;
+ if(raw>=r[0])return m[0];if(raw<=r[r.length-1])return m[m.length-1];
+ let i=0;while(raw<r[i+1])i++;
+ return m[i]+(r[i]-raw)/(r[i]-r[i+1])*(m[i+1]-m[i]);
+}
+function rawInRange(code,raw){const r=CALIBRATION.raw[code];return raw<=r[0]&&raw>=r[r.length-1];}
+root.CheetahAnalysis={parseCSV,number,stats,thin,CALIBRATION,rawToMm,rawInRange};
 if(typeof module!=='undefined')module.exports=root.CheetahAnalysis;
 })(typeof window!=='undefined'?window:globalThis);

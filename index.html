@@ -108,7 +108,7 @@
           <div class="map-fields" id="map-fields"></div>
           <div class="map-actions">
             <label>Unidade das leituras
-              <select id="unit"><option value="mm">Milímetros (mm)</option><option value="raw">Valores brutos</option><option value="V">Volts (V)</option></select>
+              <select id="unit"><option value="mm">Milímetros (mm)</option><option value="raw">Valor bruto → converter para mm</option><option value="rawkeep">Valor bruto (sem converter)</option><option value="V">Volts (V)</option></select>
             </label>
             <button id="apply" class="primary-button">Analisar dados <span aria-hidden="true">→</span></button>
             <button id="cancel" class="secondary-button">Cancelar</button>
@@ -159,7 +159,8 @@
           <summary>Como os valores são calculados <span aria-hidden="true">+</span></summary>
           <div>
             <p><b>Média:</b> soma das leituras válidas dividida pela quantidade de leituras. <b>Máximo registrado:</b> maior leitura válida. <b>Mínimo registrado:</b> menor leitura válida.</p>
-            <p>Os indicadores usam todas as leituras válidas da sessão, inclusive os extremos. Valores vazios ou inválidos são desconsiderados por sensor. Nenhum filtro ou conversão de calibração é aplicado; o ponto zero, quando definido, apenas desloca os valores (valor − zero). Gráficos longos preservam extremos ao reduzir os pontos exibidos.</p>
+            <p><b>Valor bruto → mm:</b> quando o arquivo traz a leitura bruta do sensor (0 a 4095), cada valor é convertido para milímetros por interpolação linear na tabela de calibração do próprio sensor (DE, DD, TE e TD), de 0 a 80 mm. A leitura máxima (4095) corresponde a 0 mm e a leitura 0 corresponde a 80 mm; valores fora dessa faixa são limitados a 0 ou 80 mm. Escolha “Valor bruto (sem converter)” para ver os números do arquivo como estão.</p>
+            <p>Os indicadores usam todas as leituras válidas da sessão, inclusive os extremos. Valores vazios ou inválidos são desconsiderados por sensor. Nenhum filtro é aplicado, e a conversão de calibração só ocorre quando você escolhe “Valor bruto → converter para mm”; o ponto zero, quando definido, apenas desloca os valores (valor − zero). Gráficos longos preservam extremos ao reduzir os pontos exibidos.</p>
             <p>Formatos aceitos: CSV e TXT. Cabeçalhos sugeridos: tempo_s, curso_DE_mm, curso_DD_mm, curso_TE_mm, curso_TD_mm. Se o arquivo vier do Excel, salve-o como CSV ou texto (TXT).</p>
             <p>No CSV e no TXT, são aceitos vírgula, ponto e vírgula, tabulação (e espaços, no TXT) como separador, e decimais com vírgula. Sem tempo, o eixo horizontal usa o número da amostra. Os arquivos são lidos no seu navegador e não são enviados a um servidor.</p>
           </div>

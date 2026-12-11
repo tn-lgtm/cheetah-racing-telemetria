@@ -1,5 +1,5 @@
 'use strict';
-const {parseCSV,number,stats,thin}=CheetahAnalysis;
+const {parseCSV,number,stats,thin,rawToMm,rawInRange}=CheetahAnalysis;
 const $=id=>document.getElementById(id);
 
 /* ───────── constantes e utilidades ───────── */
@@ -20,7 +20,8 @@ function normalize(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCa
 const MAX_BYTES=20*1024*1024;
 
 /* ───────── dataset ───────── */
-function buildDataset(parsed,map,time,unit,name,demo=false){
+/* conv: lista (uma por coluna mapeada) de códigos de sensor para converter bruto → mm, ou null. */
+function buildDataset(parsed,map,time,unit,name,demo=false,conv=null){
  if(new Set(map).size!==map.length||map.some(i=>i<0))throw Error(map.length>1?`Escolha ${map.length} colunas diferentes, uma para cada sensor.`:'Escolha a coluna com as leituras.');
  if(time>=0&&map.includes(time))throw Error('A coluna de tempo deve ser diferente das colunas dos sensores.');
  const xs=parsed.rows.map((r,i)=>time<0?i+1:number(r[time]));
@@ -30,9 +31,9 @@ function buildDataset(parsed,map,time,unit,name,demo=false){
  const explicitSeconds=th==='tempos'||th==='times'||th.includes('segundo');
  const xSuffix=time<0?'amostra':isMs?'ms':explicitSeconds?'s':'(tempo)';
  const xLabel=time<0?'Amostra':isMs?'Tempo (ms)':explicitSeconds?'Tempo (s)':'Tempo (unidade do arquivo)';
- const series=map.map(col=>{const points=[];parsed.rows.forEach((r,i)=>{const v=number(r[col]);if(v!==null)points.push({x:xs[i],y:v,row:i});});return {points,stats:stats(points.map(p=>p.y)),invalid:parsed.rows.length-points.length};});
+ const series=map.map((col,k)=>{const points=[];let clamped=0;parsed.rows.forEach((r,i)=>{let v=number(r[col]);if(v!==null&&conv){if(!rawInRange(conv[k],v))clamped++;v=rawToMm(conv[k],v);}if(v!==null)points.push({x:xs[i],y:v,row:i});});return {points,stats:stats(points.map(p=>p.y)),invalid:parsed.rows.length-points.length,clamped};});
  if(series.every(s=>!s.stats))throw Error('Nenhuma leitura numérica foi encontrada. Confira as colunas e o separador decimal.');
- return {series,name,demo,total:parsed.rows.length,unitLabel:unit==='raw'?'bruto':unit,xMin:xs[0],xMax:xs[xs.length-1],xSuffix,xLabel};
+ return {series,name,demo,calibrated:!!conv,total:parsed.rows.length,unitLabel:unit==='raw'?'bruto':unit,xMin:xs[0],xMax:xs[xs.length-1],xSuffix,xLabel};
 }
 
 /* ───────── gráfico ───────── */
@@ -137,9 +138,11 @@ function createImporter(o){
   if(!pending)return;
   try{
    const map=o.fields.map((_,i)=>Number($('' +o.p+'col-'+i).value)),time=Number($(o.p+'col-time').value);
-   const data=buildDataset(pending,map,time,o.readUnit(),pending.name);setData(data);reset();
-   const invalid=data.series.reduce((n,s)=>n+s.invalid,0);
-   message(invalid?`Arquivo analisado. ${fmt(invalid)} leituras vazias ou inválidas foram desconsideradas; confira a contagem em cada sensor.`:'Arquivo analisado. Os gráficos e indicadores usam os dados da sessão importada.');
+   const cal=o.calibrate?.(o.readUnit());
+   const data=buildDataset(pending,map,time,cal?cal.unit:o.readUnit(),pending.name,false,cal?cal.conv:null);setData(data);reset();
+   const invalid=data.series.reduce((n,s)=>n+s.invalid,0),clamped=data.series.reduce((n,s)=>n+(s.clamped||0),0);
+   if(data.calibrated)message(`Arquivo analisado. Leituras brutas convertidas para mm pela tabela de calibração (0 a 80 mm).${clamped?` ${fmt(clamped)} leituras fora da faixa 0–4095 foram limitadas a 0 ou 80 mm.`:''}${invalid?` ${fmt(invalid)} leituras vazias ou inválidas foram desconsideradas.`:''}`);
+   else message(invalid?`Arquivo analisado. ${fmt(invalid)} leituras vazias ou inválidas foram desconsideradas; confira a contagem em cada sensor.`:'Arquivo analisado. Os gráficos e indicadores usam os dados da sessão importada.');
   }catch(e){message(e.message,true);}
  });
  el('cancel').addEventListener('click',()=>{reset();message('');});
@@ -197,6 +200,7 @@ const cursoImp=createImporter({
  },
  onMapping(parsed){$('unit').value=parsed.headers.some(h=>/mm/i.test(h))?'mm':'raw';},
  readUnit:()=>$('unit').value,
+ calibrate:u=>u==='raw'?{unit:'mm',conv:sensors.map(s=>s.code)}:u==='rawkeep'?{unit:'raw',conv:null}:null,   // bruto → mm pela planilha de interpolação
  render:renderCurso,
  demo:{csv(){const lines=['tempo_s,curso_DE_mm,curso_DD_mm,curso_TE_mm,curso_TD_mm'];for(let i=0;i<600;i++){const t=i*.02;const values=sensors.map((_,j)=>{const bump=8*Math.exp(-Math.pow((t-4.5-j*.06)/.2,2))-5*Math.exp(-Math.pow((t-8)/.3,2));return (21+j*2+3*Math.sin(t*2.2+j*.2)+1.2*Math.sin(t*12+j)+.5*Math.cos(t*29)+bump).toFixed(3);});lines.push([t.toFixed(2),...values].join(','));}return lines.join('\n');},map:[1,2,3,4],unit:'mm',name:'Sessão simulada · 12 segundos'},
  template:'tempo_s,curso_DE_mm,curso_DD_mm,curso_TE_mm,curso_TD_mm',templateName:'modelo-cheetah-racing.csv'
