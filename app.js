@@ -104,12 +104,17 @@ function baseKpis(data){
 /* ───────── importador (um por sensor) ───────── */
 function createImporter(o){
  const el=id=>$(o.p+id);
- const exts=o.exts||['csv'],extRe=new RegExp('\\.('+exts.join('|')+')$','i'),extList=exts.map(e=>'.'+e).join(' ou ');
+ const exts=o.exts||['csv'],extRe=new RegExp('\\.('+exts.join('|')+')$','i'),extList=exts.map(e=>'.'+e).join(', ').replace(/, ([^,]*)$/,' ou $1');
  let pending=null,current=null,reading=false;
  const message=(text,error=false)=>{el('message').textContent=text;el('message').classList.toggle('error',error);el('message').hidden=!text;};
  const reset=()=>{pending=null;el('mapping').hidden=true;};
- function showMapping(parsed,name){
-  pending={...parsed,name};el('map-fields').replaceChildren();
+ function showMapping(parsed,name,book=null){
+  pending={...parsed,name,book};el('map-fields').replaceChildren();
+  if(book&&book.tables.length>1){   // planilha com mais de uma aba utilizável
+   const sl=document.createElement('label');sl.textContent='Aba da planilha';const ss=document.createElement('select');ss.id=o.p+'sheet';
+   book.tables.forEach((t,j)=>ss.add(new Option(t.name,String(j))));ss.value=String(book.current);sl.append(ss);el('map-fields').append(sl);
+   ss.addEventListener('change',()=>{const j=Number(ss.value);showMapping(book.tables[j].parsed,name,{...book,current:j});});
+  }
   const guess=o.autoMap(parsed.headers);
   o.fields.forEach((f,i)=>{
    const label=document.createElement('label');label.textContent=f;const select=document.createElement('select');select.id=o.p+'col-'+i;
@@ -117,14 +122,21 @@ function createImporter(o){
   const tl=document.createElement('label');tl.textContent='Eixo horizontal';const ts=document.createElement('select');ts.id=o.p+'col-time';
   ts.add(new Option('Número da amostra','-1'));parsed.headers.forEach((h,j)=>ts.add(new Option(h,String(j))));ts.value=String(guess.time);tl.append(ts);el('map-fields').append(tl);
   o.onMapping?.(parsed);el('mapping').hidden=false;
-  message(`${name}: ${fmt(parsed.rows.length)} linhas encontradas. Confira as colunas${o.hasUnit?' e a unidade':''} antes de analisar.`);
+  message(`${name}${book?` · aba “${book.tables[book.current].name}”`:''}: ${fmt(parsed.rows.length)} linhas encontradas. Confira as colunas${o.hasUnit?' e a unidade':''} antes de analisar.`);
  }
  async function receive(file){
   if(!file||reading)return;message('');
-  if(!extRe.test(file.name)){message(/\.xlsx?$/i.test(file.name)?'Arquivos Excel não são aceitos. No Excel, use Arquivo › Salvar como › CSV ou Texto (TXT).':`Selecione um arquivo ${extList}.`,true);el('file').value='';return;}
+  if(!extRe.test(file.name)){message(/\.xls$/i.test(file.name)?'O formato antigo do Excel (.xls) não é aceito. No Excel, use Arquivo › Salvar como › Pasta de Trabalho do Excel (.xlsx) ou CSV.':`Selecione um arquivo ${extList}.`,true);el('file').value='';return;}
   if(file.size>MAX_BYTES){message('O limite é de 20 MB por arquivo. Divida a sessão em arquivos menores.',true);return;}
   reading=true;reset();el('upload').disabled=true;el('upload').textContent='Lendo arquivo…';
-  try{showMapping(parseCSV(await file.text(),o.minCols,{spaces:o.spaces,lenient:o.lenient}),file.name);}
+  try{
+   if(/\.xlsx$/i.test(file.name)){
+    const tables=[];let firstError=null;
+    for(const s of (await CheetahXlsx.read(await file.arrayBuffer())).sheets){try{tables.push({name:s.name,parsed:CheetahAnalysis.tableFromSheet(s.rows,o.minCols)});}catch(e){firstError??=e;}}
+    if(!tables.length)throw firstError||Error('A planilha não tem dados.');
+    showMapping(tables[0].parsed,file.name,{tables,current:0});
+   }else showMapping(parseCSV(await file.text(),o.minCols,{spaces:o.spaces,lenient:o.lenient}),file.name);
+  }
   catch(e){reset();message(e.message,true);}
   finally{reading=false;el('upload').disabled=false;el('upload').textContent='Selecionar arquivo';el('file').value='';}
  }
@@ -193,7 +205,7 @@ function renderCurso(){
  updateChip();
 }
 const cursoImp=createImporter({
- p:'',minCols:4,hasUnit:true,exts:['csv','txt'],spaces:true,lenient:true,fields:sensors.map(s=>s.name),
+ p:'',minCols:4,hasUnit:true,exts:['csv','txt','xlsx'],spaces:true,lenient:true,fields:sensors.map(s=>s.name),
  autoMap(headers){
   const match=(h,s)=>{const n=normalize(h);return n===s.code.toLowerCase()||n.includes(normalize(s.name))||n.startsWith('curso'+s.code.toLowerCase())||n.startsWith('sensor'+s.code.toLowerCase());};
   return {map:sensors.map(s=>headers.findIndex(h=>match(h,s))),time:headers.findIndex(h=>/^(tempo|time|timestamp)/.test(normalize(h)))};
@@ -252,7 +264,7 @@ function renderCelula(){
  updateChip();
 }
 const celulaImp=createImporter({
- p:'c-',minCols:1,hasUnit:false,fields:['Leitura da célula de carga'],
+ p:'c-',minCols:1,hasUnit:false,exts:['csv','xlsx'],fields:['Leitura da célula de carga'],
  autoMap(headers){
   const time=headers.findIndex(h=>/^(tempo|time|timestamp)/.test(normalize(h)));
   let v=headers.findIndex((h,i)=>i!==time&&/carga|celula|load|forca|force|kg|newton/.test(normalize(h)));

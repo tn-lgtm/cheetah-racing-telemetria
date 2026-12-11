@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071427">
-<meta name="description" content="Análise dos quatro sensores de curso da Cheetah Racing. Importe CSV ou TXT e visualize gráficos, média, máximo e mínimo por sensor e subequipe.">
+<meta name="description" content="Análise dos quatro sensores de curso da Cheetah Racing. Importe CSV, TXT ou Excel e visualize gráficos, média, máximo e mínimo por sensor e subequipe.">
 <title>Cheetah Racing · Análise de dados</title>
 <link rel="icon" type="image/png" href="logo.png">
-<link rel="stylesheet" href="style.css?v=20261210">
+<link rel="stylesheet" href="style.css?v=20261211">
 </head>
 <body>
 
@@ -85,7 +85,7 @@
             <span class="step-number">01</span>
             <div>
               <h3 id="import-title">Importar sessão</h3>
-              <p>Arraste seu arquivo CSV ou TXT ou selecione-o para começar.</p>
+              <p>Arraste seu arquivo CSV, TXT ou Excel (.xlsx) ou selecione-o para começar.</p>
               <div class="import-links">
                 <button class="text-button" id="template">Baixar modelo CSV <span aria-hidden="true">↗</span></button>
                 <button class="text-button" id="demo">Explorar demonstração</button>
@@ -94,9 +94,9 @@
           </div>
           <div id="dropzone" class="dropzone">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
-            <div><strong>Um arquivo. Quatro sensores.</strong><small>CSV ou TXT · até 20 MB · processamento local</small></div>
+            <div><strong>Um arquivo. Quatro sensores.</strong><small>CSV, TXT ou XLSX · até 20 MB · processamento local</small></div>
             <button class="primary-button" id="upload">Selecionar arquivo</button>
-            <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" hidden>
+            <input type="file" id="file" accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
           </div>
         </section>
 
@@ -161,7 +161,7 @@
             <p><b>Média:</b> soma das leituras válidas dividida pela quantidade de leituras. <b>Máximo registrado:</b> maior leitura válida. <b>Mínimo registrado:</b> menor leitura válida.</p>
             <p><b>Valor bruto → mm:</b> quando o arquivo traz a leitura bruta do sensor (0 a 4095), cada valor é convertido para milímetros por interpolação linear na tabela de calibração do próprio sensor (DE, DD, TE e TD), de 0 a 80 mm. A leitura máxima (4095) corresponde a 0 mm e a leitura 0 corresponde a 80 mm; valores fora dessa faixa são limitados a 0 ou 80 mm. Escolha “Valor bruto (sem converter)” para ver os números do arquivo como estão.</p>
             <p>Os indicadores usam todas as leituras válidas da sessão, inclusive os extremos. Valores vazios ou inválidos são desconsiderados por sensor. Nenhum filtro é aplicado, e a conversão de calibração só ocorre quando você escolhe “Valor bruto → converter para mm”; o ponto zero, quando definido, apenas desloca os valores (valor − zero). Gráficos longos preservam extremos ao reduzir os pontos exibidos.</p>
-            <p>Formatos aceitos: CSV e TXT. Cabeçalhos sugeridos: tempo_s, curso_DE_mm, curso_DD_mm, curso_TE_mm, curso_TD_mm. Se o arquivo vier do Excel, salve-o como CSV ou texto (TXT).</p>
+            <p>Formatos aceitos: CSV, TXT e Excel (.xlsx). Cabeçalhos sugeridos: tempo_s, curso_DE_mm, curso_DD_mm, curso_TE_mm, curso_TD_mm. Em planilhas, a primeira linha da aba deve ter os nomes das colunas; se houver mais de uma aba com dados, você escolhe qual analisar. O formato antigo (.xls) não é aceito: salve como .xlsx ou CSV.</p>
             <p>No CSV e no TXT, são aceitos vírgula, ponto e vírgula, tabulação (e espaços, no TXT) como separador, e decimais com vírgula. Sem tempo, o eixo horizontal usa o número da amostra. Os arquivos são lidos no seu navegador e não são enviados a um servidor.</p>
           </div>
         </details>
@@ -179,7 +179,7 @@
             <span class="step-number">01</span>
             <div>
               <h3 id="c-import-title">Importar sessão</h3>
-              <p>Arraste seu arquivo CSV ou selecione-o para começar. Os valores devem estar em KG.</p>
+              <p>Arraste seu arquivo CSV ou Excel (.xlsx) ou selecione-o para começar. Os valores devem estar em KG.</p>
               <div class="import-links">
                 <button class="text-button" id="c-template">Baixar modelo CSV <span aria-hidden="true">↗</span></button>
                 <button class="text-button" id="c-demo">Explorar demonstração</button>
@@ -188,9 +188,9 @@
           </div>
           <div id="c-dropzone" class="dropzone">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
-            <div><strong>Um arquivo. Um sensor.</strong><small>CSV · até 20 MB · processamento local</small></div>
+            <div><strong>Um arquivo. Um sensor.</strong><small>CSV ou XLSX · até 20 MB · processamento local</small></div>
             <button class="primary-button" id="c-upload">Selecionar arquivo</button>
-            <input type="file" id="c-file" accept=".csv,text/csv" hidden>
+            <input type="file" id="c-file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
           </div>
         </section>
 
@@ -224,7 +224,7 @@
           <div>
             <p><b>Média, máximo e mínimo</b> usam todas as leituras válidas da sessão. Valores vazios ou inválidos são desconsiderados.</p>
             <p>O arquivo deve trazer os valores em <b>KG</b>. Em <b>N</b>, cada leitura é multiplicada por 9,80665. <b>Bruto</b> mostra os números exatamente como estão no arquivo.</p>
-            <p>Formato aceito: CSV, com ponto e vírgula, tabulação ou vírgula decimal. Cabeçalhos sugeridos: tempo_s, carga_kg. Sem coluna de tempo, o eixo horizontal usa o número da amostra. Os arquivos são lidos no seu navegador e não são enviados a um servidor.</p>
+            <p>Formatos aceitos: CSV (com ponto e vírgula, tabulação ou vírgula decimal) e Excel (.xlsx; a primeira linha da aba deve ter os nomes das colunas). Cabeçalhos sugeridos: tempo_s, carga_kg. Sem coluna de tempo, o eixo horizontal usa o número da amostra. Os arquivos são lidos no seu navegador e não são enviados a um servidor.</p>
           </div>
         </details>
       </section>
@@ -246,7 +246,8 @@
   </div>
 </div>
 
-<script src="analysis.js?v=20261210"></script>
-<script src="app.js?v=20261210"></script>
+<script src="analysis.js?v=20261211"></script>
+<script src="xlsx-reader.js?v=20261211"></script>
+<script src="app.js?v=20261211"></script>
 </body>
 </html>
